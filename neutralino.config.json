@@ -1,0 +1,52 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
+  "applicationId": "com.iamvkr.wifishare",
+  "version": "1.0.0",
+  "applicationName": "Wifi Share",
+  "author": "Iamvkr",
+  "description": "A blazing fast text and file transfer over wifi without internet.",
+  "defaultMode": "window",
+  "enableServer": true,
+  "enableNativeAPI": true,
+  "tokenSecurity": "one-time",
+  "url": "/",
+  "port": 0,
+  "documentRoot": "/app/",
+  "logging": {
+    "enabled": true,
+    "writeToLogFile": false
+  },
+  "nativeAllowList": [
+    "events.*",
+    "app.*",
+    "os.*",
+    "clipboard.*",
+    "debug.log"
+  ],
+  "modes": {
+    "window": {
+      "title": "Wifi Share",
+      "width": 1280,
+      "height": 720,
+      "minWidth": 400,
+      "minHeight": 200,
+      "center": true,
+      "fullScreen": false,
+      "alwaysOnTop": false,
+      "icon": "/app/icon.png",
+      "enableInspector": false,
+      "borderless": false,
+      "maximize": false,
+      "hidden": false,
+      "resizable": true,
+      "exitProcessOnClose": true
+    }
+  },
+  "cli": {
+    "binaryName": "wifi-share",
+    "resourcesPath": "/app/",
+    "extensionsPath": "/extensions/",
+    "binaryVersion": "5.6.0",
+    "clientVersion": "5.6.0"
+  }
+}

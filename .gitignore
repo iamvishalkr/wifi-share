@@ -1,0 +1,6 @@
+node_modules
+Wifi-share-source_refrence
+build
+/app/*
+!/app/icon.png
+neutralinojs.log
