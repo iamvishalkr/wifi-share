@@ -3,7 +3,7 @@
   "applicationId": "com.iamvkr.wifishare",
   "version": "3.0.0",
   "applicationName": "Wifi Share",
-  "applicationIcon":"/app/icon.png",
+  "applicationIcon": "app/icon.png",
   "author": "Iamvkr",
   "description": "A blazing fast text and file transfer over wifi without internet.",
   "defaultMode": "window",

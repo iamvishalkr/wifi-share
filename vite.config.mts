@@ -65,6 +65,7 @@ type BuildTarget = {
     neuPostfix: string;
     isWindows: boolean;
     archiveName?: string;
+    debArch?: string;
 };
 
 function getHostBuildTarget(binaryName: string): BuildTarget {
@@ -85,9 +86,100 @@ function getHostBuildTarget(binaryName: string): BuildTarget {
             neuPostfix: isArm64 ? 'linux_arm64' : 'linux_x64',
             isWindows: false,
             archiveName: `${binaryName}-linux-${archLabel}.tar.gz`,
+            debArch: isArm64 ? 'arm64' : 'amd64',
         };
     }
     throw new Error(`Unsupported build platform: ${process.platform} ${process.arch}`);
+}
+
+/** Packages the Linux bundle into a `.deb` installer in `build/` using `dpkg-deb`. */
+async function buildDebPackage(opts: {
+    buildRoot: string;
+    outDir: string;
+    binaryName: string;
+    debArch: string;
+}): Promise<void> {
+    const { buildRoot, outDir, binaryName, debArch } = opts;
+    const version = String(neuConfig.version ?? '1.0.0').replace(/^v/, '');
+    const appTitle = neuConfig.applicationName ?? binaryName;
+    const appDesc = neuConfig.description ?? appTitle;
+    const author = neuConfig.author ?? 'Maintainer';
+
+    const pkgDirName = `${binaryName}_${version}_${debArch}`;
+    const stagingDir = path.join(buildRoot, pkgDirName);
+    const debOutPath = path.join(buildRoot, `${pkgDirName}.deb`);
+
+    const optDir = path.join(stagingDir, 'opt', binaryName);
+    const binDir = path.join(stagingDir, 'usr', 'bin');
+    const appsDir = path.join(stagingDir, 'usr', 'share', 'applications');
+    const iconsDir = path.join(stagingDir, 'usr', 'share', 'icons', 'hicolor', '512x512', 'apps');
+    const debianDir = path.join(stagingDir, 'DEBIAN');
+
+    try {
+        await Promise.all([
+            fs.promises.mkdir(optDir, { recursive: true }),
+            fs.promises.mkdir(binDir, { recursive: true }),
+            fs.promises.mkdir(appsDir, { recursive: true }),
+            fs.promises.mkdir(iconsDir, { recursive: true }),
+            fs.promises.mkdir(debianDir, { recursive: true }),
+        ]);
+
+        const binDest = path.join(optDir, binaryName);
+        const neuDest = path.join(optDir, 'neutralino');
+
+        await Promise.all([
+            fs.promises.copyFile(path.join(outDir, binaryName), binDest),
+            fs.promises.copyFile(path.join(outDir, 'neutralino'), neuDest),
+            fs.promises.copyFile(path.join(outDir, 'resources.neu'), path.join(optDir, 'resources.neu')),
+            fs.promises.copyFile(path.resolve('public/icon.png'), path.join(iconsDir, `${binaryName}.png`)),
+        ]);
+
+        await Promise.all([
+            fs.promises.chmod(binDest, 0o755),
+            fs.promises.chmod(neuDest, 0o755),
+            fs.promises.symlink(`/opt/${binaryName}/${binaryName}`, path.join(binDir, binaryName)),
+        ]);
+
+        const control = [
+            `Package: ${binaryName}`,
+            `Version: ${version}`,
+            'Section: utils',
+            'Priority: optional',
+            `Architecture: ${debArch}`,
+            `Maintainer: ${author}`,
+            `Description: ${appDesc}`,
+            '',
+        ].join('\n');
+
+        const desktopEntry = [
+            '[Desktop Entry]',
+            'Type=Application',
+            `Name=${appTitle}`,
+            `Comment=${appDesc}`,
+            `Exec=/opt/${binaryName}/${binaryName}`,
+            `Path=/opt/${binaryName}`,
+            `Icon=/usr/share/icons/hicolor/512x512/apps/${binaryName}.png`,
+            'Terminal=false',
+            'Categories=Utility;Network;',
+            'StartupWMClass=neutralino',
+            '',
+        ].join('\n');
+
+        const controlPath = path.join(debianDir, 'control');
+        await Promise.all([
+            fs.promises.writeFile(controlPath, control, 'utf8'),
+            fs.promises.writeFile(path.join(appsDir, `${binaryName}.desktop`), desktopEntry, 'utf8'),
+        ]);
+        await Promise.all([
+            fs.promises.chmod(debianDir, 0o755),
+            fs.promises.chmod(controlPath, 0o644),
+        ]);
+
+        await Bun.$`dpkg-deb --root-owner-group --build ${stagingDir} ${debOutPath}`;
+        console.log(`Debian package ready at ${debOutPath}`);
+    } finally {
+        await fs.promises.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
+    }
 }
 
 /**
@@ -140,6 +232,15 @@ async function buildProductionBundle(): Promise<void> {
             const archivePath = path.join(buildRoot, target.archiveName);
             await Bun.$`tar -czf ${archivePath} -C ${buildRoot} ${target.dirName}`.quiet();
             console.log(`Production archive ready at ${archivePath}`);
+        }
+
+        if (target.debArch) {
+            await buildDebPackage({
+                buildRoot,
+                outDir,
+                binaryName,
+                debArch: target.debArch,
+            });
         }
 
         console.log(`Production bundle ready in ${outDir}`);

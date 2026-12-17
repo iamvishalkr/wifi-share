@@ -10,7 +10,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/version-v3.0.0-blue" alt="version">
   <img src="https://img.shields.io/badge/Bun-1.x+-black?logo=bun" alt="Bun">
-  <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D6?logo=windows" alt="platform">
+  <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux-0078D6?logo=linux" alt="platform">
   <a href="https://opensource.org/licenses/"><img src="https://img.shields.io/badge/License-GPL%20v3-green.svg" alt="license"></a>
 </p>
 
@@ -49,7 +49,8 @@ The releases bundle the compiled Bun server, embedded mobile web client, and Neu
 | Platform | Download | Description |
 |---|---|---|
 | Windows 10+ 64-bit | [GitHub Releases](https://github.com/iamvishalkr/wifi-share/releases/) | Portable `.zip` |
-| Linux x64 | [GitHub Releases](https://github.com/iamvishalkr/wifi-share/releases/) | Portable `.tar.gz` |
+| Linux (Debian / Ubuntu) | [GitHub Releases](https://github.com/iamvishalkr/wifi-share/releases/) | `.deb` installer (includes app menu & dock icon) |
+| Linux (Other Distros) | [GitHub Releases](https://github.com/iamvishalkr/wifi-share/releases/) | Portable `.tar.gz` |
 
 ## How to Use (Portable Build)
 
@@ -58,7 +59,8 @@ The releases bundle the compiled Bun server, embedded mobile web client, and Neu
 - Run `wifi-share.exe` to start the application.
 
 ### Linux
-- Download and extract `wifi-share-linux-x64.tar.gz`, then run `./wifi-share` inside the `Linux x64` folder.
+- **Debian / Ubuntu (`.deb`):** `sudo apt install ./wifi-share_3.0.0_amd64.deb`, then launch **Wifi Share** from your app menu or run `wifi-share`.
+- **Other Distros (`.tar.gz`):** Extract `wifi-share-linux-x64.tar.gz` and run `./wifi-share` inside the `Linux x64` folder.
 - See the [Linux Guide](./LINUX_GUIDE.md) for full instructions and one-time firewall rules (`45700–45799/tcp`).
 
 ## The Problem
@@ -121,7 +123,7 @@ bun run build
 
 - `src/` — Shared React + Tailwind frontend (`pages/`, `components/`, `zustand/`, `lib/`), served in the Neutralino window and embedded for phone browsers.
 - `src/bun/` — Bun backend (`index.ts`, `lanServer.ts`, `network.ts`, `uploads.ts`, `settings.ts`).
-- Running `bun run build` builds the frontend into `./app/`, embeds those assets into `src/bun/embeddedClient.ts`, builds Neutralino resources, and outputs the standalone bundle for your host OS (`build/Windows x64/` on Windows, or `build/Linux x64/` + `build/wifi-share-linux-x64.tar.gz` on Linux).
+- Running `bun run build` builds the frontend into `./app/`, embeds those assets into `src/bun/embeddedClient.ts`, builds Neutralino resources, and outputs the standalone bundle for your host OS (`build/Windows x64/` on Windows; `build/Linux x64/`, `build/wifi-share-linux-x64.tar.gz`, and `build/wifi-share_<version>_<arch>.deb` on Linux).
 
 ## Contributing
 

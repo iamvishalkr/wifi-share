@@ -4,7 +4,25 @@
 
 - Linux x64 desktop with WebKitGTK (preinstalled on most desktop distributions).
 
-## Installation & Running (Portable Build)
+## Installation & Running
+
+### Debian / Ubuntu (`.deb` Installer — Recommended)
+
+Includes the app launcher entry, `wifi-share` CLI command, and dock/taskbar icon:
+
+1. Download `wifi-share_<version>_amd64.deb` (e.g. `wifi-share_3.0.0_amd64.deb`) from [GitHub Releases](https://github.com/iamvishalkr/wifi-share/releases/).
+2. Install it:
+   ```bash
+   sudo apt install ./wifi-share_3.0.0_amd64.deb
+   ```
+3. Launch **Wifi Share** from your application menu, or run `wifi-share` in a terminal.
+
+To uninstall later:
+```bash
+sudo apt remove wifi-share
+```
+
+### Other Distros (Portable `.tar.gz`)
 
 1. Download `wifi-share-linux-x64.tar.gz` from [GitHub Releases](https://github.com/iamvishalkr/wifi-share/releases/).
 2. Extract the archive:

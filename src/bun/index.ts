@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { create, events, registerMethodMap } from 'buntralino';
 import { startLanServer } from './lanServer.ts';
@@ -46,10 +47,11 @@ const functionMap = {
 
 registerMethodMap(functionMap);
 
-// In packaged builds, ensure cwd matches the folder holding neutralino.exe & resources.neu.
-if (!viteHost && process.platform === 'win32') {
-    const exeDir = path.dirname(process.execPath);
-    if (await Bun.file(path.join(exeDir, 'neutralino.exe')).exists()) {
+// In packaged builds, ensure cwd matches the folder holding neutralino & resources.neu.
+if (!viteHost) {
+    const exeDir = path.dirname(fs.realpathSync(process.execPath));
+    const neuBin = process.platform === 'win32' ? 'neutralino.exe' : 'neutralino';
+    if (await Bun.file(path.join(exeDir, neuBin)).exists()) {
         process.chdir(exeDir);
     }
 }
