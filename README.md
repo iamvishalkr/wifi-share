@@ -39,20 +39,27 @@
 ## Prerequisites
 
 - **Portable Release (Windows):** Windows 10+ 64-bit (uses the built-in Microsoft Edge WebView2 runtime).
+- **Portable Release (Linux):** Linux x64 desktop with WebKitGTK (preinstalled on most desktop distros).
 - **Development:** [Bun](https://bun.sh/) installed on your machine.
 
 ## Download
 
-The Windows release bundles the compiled Bun server, embedded mobile web client, and Neutralino desktop shell into a portable package.
+The releases bundle the compiled Bun server, embedded mobile web client, and Neutralino desktop shell into a portable package.
 
-| Download for Windows 10+ 64-bit | Description |
-|---|---|
-| [GitHub Releases](https://github.com/iamvishalkr/wifi-share/releases/) | Portable zip  |
+| Platform | Download | Description |
+|---|---|---|
+| Windows 10+ 64-bit | [GitHub Releases](https://github.com/iamvishalkr/wifi-share/releases/) | Portable `.zip` |
+| Linux x64 | [GitHub Releases](https://github.com/iamvishalkr/wifi-share/releases/) | Portable `.tar.gz` |
 
 ## How to Use (Portable Build)
 
-- Download and extract the release zip.
+### Windows
+- Download and extract the release `.zip`.
 - Run `wifi-share.exe` to start the application.
+
+### Linux
+- Download and extract `wifi-share-linux-x64.tar.gz`, then run `./wifi-share` inside the `Linux x64` folder.
+- See the [Linux Guide](./LINUX_GUIDE.md) for full instructions and one-time firewall rules (`45700–45799/tcp`).
 
 ## The Problem
 
@@ -72,7 +79,7 @@ Wifi Share solves this locally over your Wi-Fi network without internet:
 
 #### Note:
 
-- Make sure to allow access through your Windows Firewall when prompted so other devices on the network can reach the server.
+- On **Windows**, allow access through Windows Firewall when prompted so other devices on the network can reach the server. On **Linux**, see the firewall setup in the [Linux Guide](./LINUX_GUIDE.md).
 - File and message transfers happen over `http` on your local network. Use this only on a `private` or `trusted` Wi-Fi network (such as home).
 
 ### Screenshots
@@ -114,7 +121,7 @@ bun run build
 
 - `src/` — Shared React + Tailwind frontend (`pages/`, `components/`, `zustand/`, `lib/`), served in the Neutralino window and embedded for phone browsers.
 - `src/bun/` — Bun backend (`index.ts`, `lanServer.ts`, `network.ts`, `uploads.ts`, `settings.ts`).
-- Running `bun run build` builds the frontend into `./app/`, embeds those assets into `src/bun/embeddedClient.ts`, builds Neutralino resources, and outputs the standalone Windows bundle to `build/Windows x64/` (`wifi-share.exe`, `neutralino.exe`, `resources.neu`).
+- Running `bun run build` builds the frontend into `./app/`, embeds those assets into `src/bun/embeddedClient.ts`, builds Neutralino resources, and outputs the standalone bundle for your host OS (`build/Windows x64/` on Windows, or `build/Linux x64/` + `build/wifi-share-linux-x64.tar.gz` on Linux).
 
 ## Contributing
 

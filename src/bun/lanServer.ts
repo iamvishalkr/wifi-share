@@ -156,12 +156,43 @@ async function proxyToVite(
     });
 }
 
+const LAN_PORT_MIN = 45700;
+const LAN_PORT_MAX = 45799;
+
+function isAddressInUseError(err: unknown): boolean {
+    if (!err || typeof err !== 'object') return false;
+    const code = (err as { code?: unknown }).code;
+    if (code === 'EADDRINUSE') return true;
+    const message = (err as { message?: unknown }).message;
+    return typeof message === 'string' && message.toLowerCase().includes('in use');
+}
+
+function serveInPreferredRange<T>(
+    createOptions: (port: number) => Parameters<typeof Bun.serve<T>>[0]
+) {
+    const rangeSize = LAN_PORT_MAX - LAN_PORT_MIN + 1;
+    const startOffset = Math.floor(Math.random() * rangeSize);
+    const maxAttempts = Math.min(rangeSize, 20);
+
+    for (let i = 0; i < maxAttempts; i++) {
+        const port = LAN_PORT_MIN + ((startOffset + i) % rangeSize);
+        try {
+            return Bun.serve<T>(createOptions(port));
+        } catch (err) {
+            if (!isAddressInUseError(err)) throw err;
+        }
+    }
+
+    return Bun.serve<T>(createOptions(0));
+}
+
 export interface LanServerOptions {
     viteHost: string | null;
 }
 
 /**
- * Starts the LAN HTTP + WebSocket server bound to all interfaces on a free port.
+ * Starts the LAN HTTP + WebSocket server bound to all interfaces on a random port
+ * in `45700-45799` (falling back to `0` if busy).
  * In dev mode (`viteHost` set), unknown GET/HEAD requests are proxied to Vite
  * so phones can open the same LAN URL during development.
  */
@@ -171,8 +202,8 @@ export function startLanServer({ viteHost }: LanServerOptions) {
     let latestMessages = '';
     const sharedFiles: SharedFileInfo[] = [];
 
-    const server = Bun.serve<WsClientData>({
-        port: 0,
+    const server = serveInPreferredRange<WsClientData>((port) => ({
+        port,
         hostname: '0.0.0.0',
         maxRequestBodySize: MAX_UPLOAD_BYTES,
 
@@ -385,7 +416,7 @@ export function startLanServer({ viteHost }: LanServerOptions) {
                 }
             },
         },
-    });
+    }));
 
     // Drop stale sockets (e.g. mobile browser killed/suspended without close frame)
     const heartbeatTimer = setInterval(() => {

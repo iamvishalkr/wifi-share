@@ -59,23 +59,48 @@ async function generateEmbeddedClient(outDir: string): Promise<void> {
     await fs.promises.writeFile(embeddedClientPath, source, 'utf8');
 }
 
+type BuildTarget = {
+    dirName: string;
+    bunTarget: string;
+    neuPostfix: string;
+    isWindows: boolean;
+    archiveName?: string;
+};
+
+function getHostBuildTarget(binaryName: string): BuildTarget {
+    if (process.platform === 'win32') {
+        return {
+            dirName: 'Windows x64',
+            bunTarget: 'bun-windows-x64',
+            neuPostfix: 'win_x64.exe',
+            isWindows: true,
+        };
+    }
+    if (process.platform === 'linux') {
+        const isArm64 = process.arch === 'arm64';
+        const archLabel = isArm64 ? 'arm64' : 'x64';
+        return {
+            dirName: `Linux ${archLabel}`,
+            bunTarget: isArm64 ? 'bun-linux-arm64' : 'bun-linux-x64',
+            neuPostfix: isArm64 ? 'linux_arm64' : 'linux_x64',
+            isWindows: false,
+            archiveName: `${binaryName}-linux-${archLabel}.tar.gz`,
+        };
+    }
+    throw new Error(`Unsupported build platform: ${process.platform} ${process.arch}`);
+}
+
 /**
- * Packages the production Windows bundle into `build/Windows x64/` using Bun's
- * native `--windows-hide-console` / `--windows-icon` flags (avoiding resedit-cli's
- * PE section error on Bun 1.4+ executables).
+ * Packages the production bundle into `build/<Platform>/` (and `.tar.gz` on Linux),
+ * using Bun's native `--compile` flags instead of `buntralino build` / `resedit-cli`.
  */
 async function buildProductionBundle(): Promise<void> {
-    if (process.platform !== 'win32') {
-        await Bun.$`buntralino build ${bunIndex}`;
-        return;
-    }
-
     const binaryName: string = neuConfig.cli.binaryName;
+    const target = getHostBuildTarget(binaryName);
     const distBase = neuConfig.cli.distributionPath ?? 'dist';
     const neuDistDir = path.resolve(distBase, binaryName);
-    const outDir = path.resolve('build', 'Windows x64');
     const buildRoot = path.resolve('build');
-    const iconIcoPath = path.resolve('public/icon.ico');
+    const outDir = path.join(buildRoot, target.dirName);
 
     await fs.promises.rm(buildRoot, { recursive: true, force: true });
     await fs.promises.mkdir(outDir, { recursive: true });
@@ -84,24 +109,38 @@ async function buildProductionBundle(): Promise<void> {
         console.log('Building Neutralino resources...');
         await Bun.$`bunx --bun @neutralinojs/neu build`.quiet();
 
-        const appTitle = neuConfig.applicationName ?? binaryName;
-        const appDesc = neuConfig.description ?? appTitle;
-        const appVersion = `${String(neuConfig.version ?? '1.0.0').split('-')[0]}.0`;
-        const exeOut = path.join(outDir, `${binaryName}.exe`);
+        const binOut = path.join(outDir, target.isWindows ? `${binaryName}.exe` : binaryName);
+        const neuOut = path.join(outDir, target.isWindows ? 'neutralino.exe' : 'neutralino');
+        const resOut = path.join(outDir, 'resources.neu');
 
-        console.log('Compiling Bun backend with embedded phone client...');
-        await Bun.$`bun build ${path.resolve(bunIndex)} --compile --target=bun-windows-x64 --windows-hide-console --windows-icon=${iconIcoPath} --windows-title=${appTitle} --windows-description=${appDesc} --windows-version=${appVersion} --outfile ${exeOut}`;
+        console.log(`Compiling Bun backend for ${target.dirName}...`);
+        if (target.isWindows) {
+            const iconIcoPath = path.resolve('public/icon.ico');
+            const appTitle = neuConfig.applicationName ?? binaryName;
+            const appDesc = neuConfig.description ?? appTitle;
+            const appVersion = `${String(neuConfig.version ?? '1.0.0').split('-')[0]}.0`;
+            await Bun.$`bun build ${path.resolve(bunIndex)} --compile --target=${target.bunTarget} --windows-hide-console --windows-icon=${iconIcoPath} --windows-title=${appTitle} --windows-description=${appDesc} --windows-version=${appVersion} --outfile ${binOut}`;
+        } else {
+            await Bun.$`bun build ${path.resolve(bunIndex)} --compile --target=${target.bunTarget} --minify --sourcemap --outfile ${binOut}`;
+        }
 
         await Promise.all([
-            fs.promises.copyFile(
-                path.join(neuDistDir, `${binaryName}-win_x64.exe`),
-                path.join(outDir, 'neutralino.exe')
-            ),
-            fs.promises.copyFile(
-                path.join(neuDistDir, 'resources.neu'),
-                path.join(outDir, 'resources.neu')
-            ),
+            fs.promises.copyFile(path.join(neuDistDir, `${binaryName}-${target.neuPostfix}`), neuOut),
+            fs.promises.copyFile(path.join(neuDistDir, 'resources.neu'), resOut),
         ]);
+
+        if (!target.isWindows) {
+            await Promise.all([
+                fs.promises.chmod(binOut, 0o755),
+                fs.promises.chmod(neuOut, 0o755),
+            ]);
+        }
+
+        if (target.archiveName) {
+            const archivePath = path.join(buildRoot, target.archiveName);
+            await Bun.$`tar -czf ${archivePath} -C ${buildRoot} ${target.dirName}`.quiet();
+            console.log(`Production archive ready at ${archivePath}`);
+        }
 
         console.log(`Production bundle ready in ${outDir}`);
     } finally {
