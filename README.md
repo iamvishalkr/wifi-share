@@ -8,7 +8,7 @@
 <p align="center">Transfer files and messages over your local Wi-Fi network without internet.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v3.0.0-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-v3.1.0-blue" alt="version">
   <img src="https://img.shields.io/badge/Bun-1.x+-black?logo=bun" alt="Bun">
   <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux-0078D6?logo=linux" alt="platform">
   <a href="https://opensource.org/licenses/"><img src="https://img.shields.io/badge/License-GPL%20v3-green.svg" alt="license"></a>
@@ -59,7 +59,7 @@ The releases bundle the compiled Bun server, embedded mobile web client, and Neu
 - Run `wifi-share.exe` to start the application.
 
 ### Linux
-- **Debian / Ubuntu (`.deb`):** `sudo apt install ./wifi-share_3.0.0_amd64.deb`, then launch **Wifi Share** from your app menu or run `wifi-share`.
+- **Debian / Ubuntu (`.deb`):** `sudo apt install ./wifi-share_3.1.0_amd64.deb`, then launch **Wifi Share** from your app menu or run `wifi-share`.
 - **Other Distros (`.tar.gz`):** Extract `wifi-share-linux-x64.tar.gz` and run `./wifi-share` inside the `Linux x64` folder.
 - See the [Linux Guide](./LINUX_GUIDE.md) for full instructions and one-time firewall rules (`45700–45799/tcp`).
 

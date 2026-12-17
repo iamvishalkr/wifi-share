@@ -10,10 +10,10 @@
 
 Includes the app launcher entry, `wifi-share` CLI command, and dock/taskbar icon:
 
-1. Download `wifi-share_<version>_amd64.deb` (e.g. `wifi-share_3.0.0_amd64.deb`) from [GitHub Releases](https://github.com/iamvishalkr/wifi-share/releases/).
+1. Download `wifi-share_<version>_amd64.deb` (e.g. `wifi-share_3.1.0_amd64.deb`) from [GitHub Releases](https://github.com/iamvishalkr/wifi-share/releases/).
 2. Install it:
    ```bash
-   sudo apt install ./wifi-share_3.0.0_amd64.deb
+   sudo apt install ./wifi-share_3.1.0_amd64.deb
    ```
 3. Launch **Wifi Share** from your application menu, or run `wifi-share` in a terminal.
 

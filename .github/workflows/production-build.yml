@@ -1,0 +1,139 @@
+name: Production Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'App Version (e.g., 3.1.0)'
+        required: true
+        default: '3.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check Tag
+        run: |
+          TAG_NAME="v${{ github.event.inputs.version }}"
+          if git ls-remote --tags origin | grep -q "refs/tags/$TAG_NAME$"; then
+            echo "::error::The version $TAG_NAME already exists! Please use a unique version number."
+            exit 1
+          fi
+
+  build-linux:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Set app version
+        run: |
+          bun -e "
+            const fs = require('fs');
+            const cfg = JSON.parse(fs.readFileSync('neutralino.config.json', 'utf8'));
+            cfg.version = '${{ github.event.inputs.version }}';
+            fs.writeFileSync('neutralino.config.json', JSON.stringify(cfg, null, 2) + '\n');
+          "
+
+      - name: Build Linux (.tar.gz & .deb)
+        run: bun run build
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-artifacts
+          path: |
+            build/wifi-share-linux-x64.tar.gz
+            build/wifi-share_${{ github.event.inputs.version }}_amd64.deb
+
+  build-windows:
+    needs: validate
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Set app version
+        shell: pwsh
+        run: |
+          bun -e "
+            const fs = require('fs');
+            const cfg = JSON.parse(fs.readFileSync('neutralino.config.json', 'utf8'));
+            cfg.version = '${{ github.event.inputs.version }}';
+            fs.writeFileSync('neutralino.config.json', JSON.stringify(cfg, null, 2) + '\n');
+          "
+
+      - name: Build Windows bundle
+        run: bun run build
+
+      - name: Package Windows zip
+        shell: pwsh
+        run: Compress-Archive -Path "build/Windows x64" -DestinationPath "build/wifi-share-windows-x64.zip"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-artifacts
+          path: build/wifi-share-windows-x64.zip
+
+  release:
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Create Git Tag
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          TAG="v${{ github.event.inputs.version }}"
+          git tag "$TAG"
+          git push origin "$TAG"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.event.inputs.version }}
+          name: Release v${{ github.event.inputs.version }}
+          generate_release_notes: false
+          files: |
+            release-assets/windows-artifacts/wifi-share-windows-x64.zip
+            release-assets/linux-artifacts/wifi-share-linux-x64.tar.gz
+            release-assets/linux-artifacts/wifi-share_${{ github.event.inputs.version }}_amd64.deb
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
